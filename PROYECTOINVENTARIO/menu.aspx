@@ -88,6 +88,7 @@
                 <li><a href="Productos.aspx">Productos</a></li>
                 <li><a href="tecnicos.aspx">Técnicos</a></li>
                 <li><a href="Usuarios.aspx">Usuarios</a></li>
+                    <li><a href="Equipos.aspx">Equipos</a></li>
                 <li><a href="Pedidos.aspx">Pedidos</a></li>
                 <li><a href="Reparaciones.aspx">Reparaciones</a></li>
                 <li><a href="#contacto">Contacto</a></li>

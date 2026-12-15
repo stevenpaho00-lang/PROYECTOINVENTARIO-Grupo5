@@ -182,3 +182,44 @@ body {
         font-size: 1.8rem;
     }
 }
+/* Estilo uniforme para campos numéricos y desplegables */
+
+.campo input[type="number"],
+.campo select {
+    width: 100%;
+    height: 45px;
+    padding: 10px 12px;
+    border: 1px solid #c5d5d8;
+    border-radius: 8px;
+    background-color: #f8fafa;
+    color: #173b4d;
+    font-family: inherit;
+    font-size: 15px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+    .campo input[type="number"]:focus,
+    .campo select:focus {
+        border-color: #16718a;
+        box-shadow: 0 0 0 3px rgba(22, 113, 138, 0.12);
+    }
+/* Estilo para el campo de fecha */
+
+.campo input[type="date"] {
+    width: 100%;
+    height: 45px;
+    padding: 10px 12px;
+    border: 1px solid #c5d5d8;
+    border-radius: 8px;
+    background-color: #f8fafa;
+    color: var(--texto);
+    font: inherit;
+    box-sizing: border-box;
+    outline: none;
+}
+
+    .campo input[type="date"]:focus {
+        border-color: var(--turquesa);
+        box-shadow: 0 0 0 3px rgba(42, 168, 137, .18);
+    }

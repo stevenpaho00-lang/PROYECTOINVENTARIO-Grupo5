@@ -6,7 +6,7 @@
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title>Catálogo de productos</title>
-     <link rel="stylesheet" type="text/css" href="/css/estilos.css" />
+     <link rel="stylesheet" type="text/css" href="/css/Estilos.css?v=2" />
 </head>
 <body>
     <form id="form1" runat="server">

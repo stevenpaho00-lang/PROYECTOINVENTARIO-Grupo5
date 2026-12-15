@@ -26,7 +26,7 @@ if(string.IsNullOrWhiteSpace(txtTELEFONO.Text)||txtTELEFONO.Text.Length>20) thro
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title>Gestión de usuarios</title>
-     <link rel="stylesheet" type="text/css" href="css/Estilos.css" />
+     <link rel="stylesheet" type="text/css" href="css/Estilos.css?v=2" />
 </head>
 <body>
     <form id="form1" runat="server">

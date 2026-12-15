@@ -1,9 +1,7 @@
-﻿
-<%@ Page Language="C#" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" ResponseEncoding="utf-8" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Configuration" %>
-<%@ Import Namespace="System.Globalization" %>
 
 <script runat="server">
 
@@ -19,301 +17,304 @@
     {
         if (!IsPostBack)
         {
+            CargarTecnicos();
             Refrescar();
+        }
+    }
+
+    void CargarTecnicos()
+    {
+        using (var con = new SqlConnection(Conexion))
+        {
+            var da = new SqlDataAdapter(
+                "SELECT TECNICOID, NOMBRE FROM TECNICOS ORDER BY NOMBRE", con);
+
+            var dt = new DataTable();
+            da.Fill(dt);
+
+            ddlTecnico.DataSource = dt;
+            ddlTecnico.DataTextField = "NOMBRE";
+            ddlTecnico.DataValueField = "TECNICOID";
+            ddlTecnico.DataBind();
+
+            ddlTecnico.Items.Insert(0,
+                new System.Web.UI.WebControls.ListItem("Seleccione un técnico", ""));
         }
     }
 
     void Refrescar()
     {
+        using (var con = new SqlConnection(Conexion))
+        {
+            var da = new SqlDataAdapter(@"
+                SELECT R.REPARACIONID AS ID,
+                       U.NOMBRE AS Cliente,
+                       E.MODELO AS Equipo,
+                       ISNULL(T.NOMBRE, 'Sin asignar') AS Tecnico,
+                       CONVERT(VARCHAR(10), R.FECHASOLICITUD, 23) AS Fecha,
+                       R.ESTADO AS Estado
+                FROM REPARACIONES R
+                INNER JOIN EQUIPOS E ON R.EQUIPOID = E.EQUIPOID
+                INNER JOIN USUARIOS U ON E.USUARIOID = U.USUARIOID
+                OUTER APPLY (
+                    SELECT TOP 1 TECNICOID
+                    FROM ASIGNACIONES
+                    WHERE REPARACIONID = R.REPARACIONID
+                    ORDER BY FECHAASIGNACION DESC, ASIGNACIONID DESC
+                ) A
+                LEFT JOIN TECNICOS T ON A.TECNICOID = T.TECNICOID
+                ORDER BY R.REPARACIONID", con);
+
+            var dt = new DataTable();
+            da.Fill(dt);
+
+            GridView1.DataSource = dt;
+            GridView1.DataBind();
+        }
+    }
+
+    protected void Agregar(object sender, EventArgs e)
+    {
+        Response.Redirect("Pedidos.aspx");
+    }
+
+    protected void Borrar(object sender, EventArgs e)
+    {
+        int id;
+
+        if (!int.TryParse(txtID.Text, out id) || id <= 0)
+        {
+            mensaje.Text = "Ingrese el ID de la reparación que desea borrar.";
+            return;
+        }
+
         try
         {
-            using (SqlConnection con = new SqlConnection(Conexion))
+            using (var con = new SqlConnection(Conexion))
+            using (var cmd = con.CreateCommand())
             {
-                SqlDataAdapter da = new SqlDataAdapter(
-                    "SELECT * FROM REPARACIONES ORDER BY REPARACIONID", con);
+                cmd.CommandText = @"
+                    DELETE FROM REPARACIONES
+                    WHERE REPARACIONID = @id
+                    AND NOT EXISTS (
+                        SELECT 1 FROM ASIGNACIONES
+                        WHERE REPARACIONID = @id
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM DETALLESREPARACION
+                        WHERE REPARACIONID = @id
+                    )";
 
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-
-                GridView1.DataSource = dt;
-                GridView1.DataBind();
-            }
-        }
-        catch (SqlException)
-        {
-            mensaje.Text = "No se pudieron cargar las reparaciones.";
-        }
-    }
-
-    protected void btnagregar_Click(object sender, EventArgs e)
-    {
-        Guardar(0);
-    }
-
-    protected void btnborrar_Click(object sender, EventArgs e)
-    {
-        Guardar(1);
-    }
-
-    protected void btnmodificar_Click(object sender, EventArgs e)
-    {
-        Guardar(2);
-    }
-
-    void Guardar(int operacion)
-    {
-        try
-        {
-            using (SqlConnection con = new SqlConnection(Conexion))
-            using (SqlCommand cmd = con.CreateCommand())
-            {
-                if (operacion == 0)
-                {
-                    cmd.CommandText =
-                        "INSERT INTO REPARACIONES " +
-                        "(EQUIPOID, FECHASOLICITUD, ESTADO) " +
-                        "VALUES (@equipo, @fecha, @estado)";
-                }
-                else if (operacion == 1)
-                {
-                    cmd.CommandText =
-                        "DELETE FROM REPARACIONES " +
-                        "WHERE REPARACIONID = @id";
-                }
-                else
-                {
-                    cmd.CommandText =
-                        "UPDATE REPARACIONES SET " +
-                        "EQUIPOID = @equipo, " +
-                        "FECHASOLICITUD = @fecha, " +
-                        "ESTADO = @estado " +
-                        "WHERE REPARACIONID = @id";
-                }
-
-                if (operacion != 0)
-                {
-                    int id;
-
-                    if (!int.TryParse(txtREPARACIONID.Text, out id) || id <= 0)
-                    {
-                        mensaje.Text = "Ingrese un ID de reparación válido.";
-                        return;
-                    }
-
-                    cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
-                }
-
-                if (operacion != 1)
-                {
-                    int equipo;
-                    DateTime fecha;
-
-                    if (!int.TryParse(txtEQUIPOID.Text, out equipo) || equipo <= 0)
-                    {
-                        mensaje.Text = "Ingrese un ID de equipo válido.";
-                        return;
-                    }
-
-                    if (!DateTime.TryParseExact(
-                        txtFECHASOLICITUD.Text,
-                        "yyyy-MM-dd",
-                        CultureInfo.InvariantCulture,
-                        DateTimeStyles.None,
-                        out fecha) || fecha.Year < 1753)
-                    {
-                        mensaje.Text = "Ingrese una fecha válida.";
-                        return;
-                    }
-
-                    cmd.Parameters.Add("@equipo", SqlDbType.Int).Value = equipo;
-                    cmd.Parameters.Add("@fecha", SqlDbType.DateTime).Value = fecha;
-                    cmd.Parameters.Add("@estado", SqlDbType.NVarChar, 20).Value =
-                        txtESTADO.SelectedValue;
-                }
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
 
                 con.Open();
 
-                int filas = cmd.ExecuteNonQuery();
+                int resultado = cmd.ExecuteNonQuery();
 
-                mensaje.Text = filas > 0
-                    ? "Operación realizada correctamente."
-                    : "No se encontró la reparación.";
-
-                Refrescar();
+                if (resultado > 0)
+                {
+                    mensaje.Text = "Reparación eliminada correctamente.";
+                    txtID.Text = "";
+                }
+                else
+                {
+                    mensaje.Text = "La reparación no existe o tiene asignaciones o detalles relacionados.";
+                }
             }
+
+            Refrescar();
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            if (ex.Number == 547)
+            mensaje.Text = "No se pudo eliminar la reparación.";
+        }
+    }
+
+    protected void Asignar(object sender, EventArgs e)
+    {
+        int id;
+        int tecnico;
+
+        if (!int.TryParse(txtID.Text, out id) || id <= 0)
+        {
+            mensaje.Text = "Ingrese el ID de la reparación.";
+            return;
+        }
+
+        if (!int.TryParse(ddlTecnico.SelectedValue, out tecnico))
+        {
+            mensaje.Text = "Seleccione un técnico.";
+            return;
+        }
+
+        try
+        {
+            using (var con = new SqlConnection(Conexion))
+            using (var cmd = con.CreateCommand())
             {
-                mensaje.Text = "El equipo no existe o la reparación tiene registros asociados.";
+                cmd.CommandText = @"
+                    INSERT INTO ASIGNACIONES
+                    (REPARACIONID, TECNICOID, FECHAASIGNACION)
+                    VALUES (@id, @tecnico, GETDATE())";
+
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                cmd.Parameters.Add("@tecnico", SqlDbType.Int).Value = tecnico;
+
+                con.Open();
+                cmd.ExecuteNonQuery();
             }
-            else
+
+            mensaje.Text = "Técnico asignado correctamente.";
+            Refrescar();
+        }
+        catch (SqlException)
+        {
+            mensaje.Text = "No se pudo asignar el técnico. Revise el ID.";
+        }
+    }
+
+    protected void Actualizar(object sender, EventArgs e)
+    {
+        int id;
+
+        if (!int.TryParse(txtID.Text, out id) || id <= 0)
+        {
+            mensaje.Text = "Ingrese el ID de la reparación.";
+            return;
+        }
+
+        try
+        {
+            using (var con = new SqlConnection(Conexion))
+            using (var cmd = con.CreateCommand())
             {
-                mensaje.Text = "No se pudo realizar la operación.";
+                cmd.CommandText = @"
+                    UPDATE REPARACIONES
+                    SET ESTADO = @estado
+                    WHERE REPARACIONID = @id";
+
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+
+                cmd.Parameters.Add("@estado", SqlDbType.NVarChar, 20).Value =
+                    ddlEstado.SelectedValue;
+
+                con.Open();
+
+                mensaje.Text = cmd.ExecuteNonQuery() > 0
+                    ? "Estado actualizado correctamente."
+                    : "No se encontró la reparación.";
             }
+
+            Refrescar();
+        }
+        catch (SqlException)
+        {
+            mensaje.Text = "No se pudo actualizar la reparación.";
         }
     }
 
 </script>
 
 <!DOCTYPE html>
-
-<html xmlns="http://www.w3.org/1999/xhtml">
-
+<html lang="es">
 <head runat="server">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-
+    <meta charset="utf-8" />
     <title>Gestión de reparaciones</title>
-
-    <link rel="stylesheet" type="text/css" href="css/Estilos.css" />
+    <link rel="stylesheet" href="css/Estilos.css?v=2" />
 </head>
 
 <body>
+<form id="form1" runat="server">
 
-    <form id="form1" runat="server">
+<main class="pagina">
+<div class="contenedor">
 
-        <main class="pagina">
+    <header class="encabezado">
+        <h1>Gestión de reparaciones</h1>
+        <p>Agrega reparaciones, asigna técnicos y administra las solicitudes de los clientes.</p>
+    </header>
 
-            <div class="contenedor">
+    <section class="tarjeta">
 
-                <header class="encabezado">
+        <div class="tabla-contenedor">
+            <asp:GridView ID="GridView1" runat="server"
+                CssClass="grid-productos"
+                HeaderStyle-CssClass="grid-encabezado"
+                RowStyle-CssClass="grid-fila" />
+        </div>
 
-                    <h1>Gestión de reparaciones</h1>
+        <div class="formulario">
 
-                    <p>Administra reparaciones de forma sencilla.</p>
+            <div class="campo">
+                <asp:Label runat="server"
+                    AssociatedControlID="txtID"
+                    Text="ID de reparación" />
 
-                </header>
-
-                <section class="tarjeta">
-
-                    <div class="tabla-contenedor">
-
-                        <asp:GridView
-                            ID="GridView1"
-                            runat="server"
-                            CssClass="grid-productos"
-                            HeaderStyle-CssClass="grid-encabezado"
-                            RowStyle-CssClass="grid-fila">
-                        </asp:GridView>
-
-                    </div>
-
-                    <div class="formulario">
-
-                        <div class="campo">
-
-                            <asp:Label
-                                runat="server"
-                                Text="ID de reparación"
-                                AssociatedControlID="txtREPARACIONID" />
-
-                            <asp:TextBox
-                                ID="txtREPARACIONID"
-                                runat="server"
-                                TextMode="Number" />
-
-                        </div>
-
-                        <div class="campo">
-
-                            <asp:Label
-                                runat="server"
-                                Text="ID del equipo"
-                                AssociatedControlID="txtEQUIPOID" />
-
-                            <asp:TextBox
-                                ID="txtEQUIPOID"
-                                runat="server"
-                                TextMode="Number" />
-
-                        </div>
-
-                        <div class="campo">
-
-                            <asp:Label
-                                runat="server"
-                                Text="Fecha de solicitud"
-                                AssociatedControlID="txtFECHASOLICITUD" />
-
-                            <asp:TextBox
-                                ID="txtFECHASOLICITUD"
-                                runat="server"
-                                TextMode="Date" />
-
-                        </div>
-
-                        <div class="campo">
-
-                            <asp:Label
-                                runat="server"
-                                Text="Estado"
-                                AssociatedControlID="txtESTADO" />
-
-                            <asp:DropDownList
-                                ID="txtESTADO"
-                                runat="server">
-
-                                <asp:ListItem Value="PENDIENTE">
-                                    PENDIENTE
-                                </asp:ListItem>
-
-                                <asp:ListItem Value="EN PROCESO">
-                                    EN PROCESO
-                                </asp:ListItem>
-
-                                <asp:ListItem Value="COMPLETADO">
-                                    COMPLETADO
-                                </asp:ListItem>
-
-                            </asp:DropDownList>
-
-                        </div>
-
-                    </div>
-
-                    <div class="acciones">
-
-                        <asp:Button
-                            ID="btnagregar"
-                            runat="server"
-                            Text="Agregar"
-                            CssClass="boton boton-agregar"
-                            OnClick="btnagregar_Click" />
-
-                        <asp:Button
-                            ID="btnborrar"
-                            runat="server"
-                            Text="Borrar"
-                            CssClass="boton boton-borrar"
-                            OnClick="btnborrar_Click"
-                            OnClientClick="return confirm('¿Desea borrar esta reparación?');" />
-
-                        <asp:Button
-                            ID="btnmodificar"
-                            runat="server"
-                            Text="Modificar"
-                            CssClass="boton boton-modificar"
-                            OnClick="btnmodificar_Click" />
-
-                    </div>
-
-                    <p>
-                        <asp:Label ID="mensaje" runat="server" />
-                    </p>
-
-                    <p>
-                        <a href="menu.aspx">Volver al menú</a>
-                    </p>
-
-                </section>
-
+                <asp:TextBox ID="txtID"
+                    runat="server" TextMode="Number" />
             </div>
 
-        </main>
+            <div class="campo">
+                <asp:Label runat="server"
+                    AssociatedControlID="ddlTecnico"
+                    Text="Técnico" />
 
-    </form>
+                <asp:DropDownList ID="ddlTecnico"
+                    runat="server" />
+            </div>
 
+            <div class="campo">
+                <asp:Label runat="server"
+                    AssociatedControlID="ddlEstado"
+                    Text="Estado" />
+
+                <asp:DropDownList ID="ddlEstado" runat="server">
+                    <asp:ListItem>PENDIENTE</asp:ListItem>
+                    <asp:ListItem>EN PROCESO</asp:ListItem>
+                    <asp:ListItem>COMPLETADO</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+
+        </div>
+
+        <div class="acciones">
+
+            <asp:Button ID="btnAgregar" runat="server"
+                CssClass="boton boton-agregar"
+                Text="Agregar reparación"
+                OnClick="Agregar"
+                CausesValidation="false" />
+
+            <asp:Button ID="btnBorrar" runat="server"
+                CssClass="boton boton-borrar"
+                Text="Borrar reparación"
+                OnClick="Borrar"
+                OnClientClick="return confirm('¿Está seguro de que desea borrar esta reparación?');" />
+
+            <asp:Button ID="btnAsignar" runat="server"
+                CssClass="boton boton-agregar"
+                Text="Asignar técnico"
+                OnClick="Asignar" />
+
+            <asp:Button ID="btnActualizar" runat="server"
+                CssClass="boton boton-modificar"
+                Text="Actualizar estado"
+                OnClick="Actualizar" />
+
+        </div>
+
+        <p>
+            <asp:Label ID="mensaje" runat="server"
+                EnableViewState="false" />
+        </p>
+
+        <p><a href="menu.aspx">Volver al menú</a></p>
+
+    </section>
+
+</div>
+</main>
+
+</form>
 </body>
-
 </html>

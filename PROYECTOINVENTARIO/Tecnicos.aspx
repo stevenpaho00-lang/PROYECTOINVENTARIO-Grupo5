@@ -9,7 +9,7 @@
     {
         get
         {
-            return ConfigurationManager.ConnectionStrings["conexionTecnicos"].ConnectionString;
+            return ConfigurationManager.ConnectionStrings["conexionGrupo5"].ConnectionString;
         }
     }
 
@@ -146,7 +146,7 @@
 <head runat="server">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title>Catálogo de Técnicos</title>
-    <link rel="stylesheet" type="text/css" href="/css/estilos.css" />
+    <link rel="stylesheet" type="text/css" href="/css/Estilos.css?v=2" />
 </head>
 
 <body>
