@@ -1,0 +1,184 @@
+﻿:root {
+    --azul-profundo: #123b52;
+    --azul: #176b87;
+    --turquesa: #2aa889;
+    --verde: #4f9d69;
+    --crema: #f7f4ed;
+    --texto: #243746;
+    --borde: #d7e3df;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #eaf5f2 0%, var(--crema) 55%, #e8f1f7 100%);
+    color: var(--texto);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.pagina {
+    padding: 42px 20px;
+}
+
+.contenedor {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+
+.encabezado {
+    margin-bottom: 24px;
+}
+
+    .encabezado h1 {
+        margin: 0 0 8px;
+        color: var(--azul-profundo);
+        font-size: 2.2rem;
+        letter-spacing: .3px;
+    }
+
+    .encabezado p {
+        margin: 0;
+        color: #5c737d;
+        font-size: 1rem;
+    }
+
+.tarjeta {
+    padding: 26px;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(215, 227, 223, .9);
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(18, 59, 82, .12);
+}
+
+.tabla-contenedor {
+    overflow-x: auto;
+    margin-bottom: 28px;
+}
+
+.grid-productos {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+}
+
+    .grid-productos th {
+        padding: 14px 16px;
+        background: var(--azul-profundo);
+        color: #fff;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .grid-productos td {
+        padding: 13px 16px;
+        border-top: 1px solid #e3ece9;
+    }
+
+    .grid-productos tr:nth-child(even) td {
+        background: #f2f8f6;
+    }
+
+    .grid-productos tr:hover td {
+        background: #dff1eb;
+        transition: background .2s ease;
+    }
+
+.formulario {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+    .campo label {
+        color: var(--azul-profundo);
+        font-weight: 600;
+    }
+
+    .campo input[type=text] {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #b9d1cc;
+        border-radius: 8px;
+        background: #fbfdfc;
+        color: var(--texto);
+        font: inherit;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+        .campo input[type=text]:focus {
+            border-color: var(--turquesa);
+            box-shadow: 0 0 0 3px rgba(42, 168, 137, .18);
+        }
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.boton {
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    font: 600 0.95rem "Segoe UI", Arial, sans-serif;
+    box-shadow: 0 4px 10px rgba(18, 59, 82, .2);
+    transition: transform .2s, box-shadow .2s, filter .2s;
+}
+
+    .boton:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 14px rgba(18, 59, 82, .25);
+        filter: brightness(1.05);
+    }
+
+    .boton:active {
+        transform: translateY(0);
+    }
+
+.boton-agregar {
+    background: var(--verde);
+}
+
+.boton-borrar {
+    background: #d46b55;
+}
+
+.boton-modificar {
+    background: var(--azul);
+}
+
+@media (max-width: 700px) {
+    .pagina {
+        padding: 25px 12px;
+    }
+
+    .tarjeta {
+        padding: 18px;
+    }
+
+    .formulario {
+        grid-template-columns: 1fr;
+    }
+
+    .encabezado h1 {
+        font-size: 1.8rem;
+    }
+}
